@@ -59,7 +59,7 @@ textarea{width:100%;min-height:260px;font:17px/1.6 Inter,Arial;padding:12px;bord
 <div id="p-ex" class="hide"><div id="exBox"></div></div>
 <div id="p-wr" class="hide"><div id="wrBox"></div></div>
 </main>
-<script src="readings.js?v=20261128a"></script>
+<script src="readings.js?v=1795895238880"></script>
 <script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.40.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
 <script>
 {
@@ -189,7 +189,16 @@ function exHTML(){
   if(E.hunt){const H=E.hunt;h+=`<section class="card"><h2>G · Part 4. Word hunt</h2><p>Read <b>paragraphs ${H.range[0]} to ${H.range[1]}</b> again and find the words. Write them in the boxes, separated by commas. Write a word every time it appears.</p>`+H.targets.map((t,k)=>`<h3 style="margin:14px 0 6px">${'AB'[k]}. ${esc(t.name)}${(t.ex||t.note)?` <small style="color:#666">${esc((t.ex||t.note).replace(/\*/g,''))}</small>`:''}</h3>`+Object.entries(t.items).map(([p,ws])=>`<div class="q"><p>Paragraph ${p} · <b>${ws.length}</b> ${ws.length===1?'word':'words'}</p>${ws.length?`<input class="gap hunt" style="width:100%" data-h="${k}-${p}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="word, word, word">`:'<p class="status">Nothing here: this paragraph has none.</p>'}<div class="fb" id="fb-W${k}-${p}"></div></div>`).join('')).join('')+'</section>'}
   if(E.fix)h+=`<section class="card"><h2>H. Fix the sentence</h2><p>The <u>underlined</u> part of each sentence has <b>one</b> mistake: spelling, grammar, word order or a false fact. Correct the sentence in the box.</p>`+E.fix.map((x,i)=>`<div class="q"><p>${i+1}. <span style="color:#555">${x.u?esc(x.u[0])+' <u>'+esc(x.u[1])+'</u> '+esc(x.u[2]):esc(x.w)}</span></p><input class="gap fix" style="width:100%" data-k="H${i+1}" value="${esc(x.w)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><div class="fb" id="fb-H${i+1}"></div></div>`).join('')+'</section>';
   h+='<section class="card"><div class="btns"><button id="checkEx">Check my answers</button></div><div id="exRes"></div></section>';
+  h=`<section class="card"><details><summary style="cursor:pointer;font-weight:700;color:#003F83">📄 I did the exercises on paper</summary><p>Paste the whole report that the AI gave you (it ends with <b>RESULT CODE</b>). Your scores go to your teacher.</p><textarea id="paperRep" placeholder="Paste the AI report here…" autocomplete="off" autocorrect="off" spellcheck="false" style="min-height:120px"></textarea><div class="btns"><button id="paperSend" type="button">Send my paper results</button></div><p class="status" id="paperMsg"></p></details></section>`+h;
   $('exBox').innerHTML=h;
+  $('paperSend').onclick=async()=>{const w=who();if(!w)return;const t=$('paperRep').value;const m=t.match(/RESULT CODE:\s*FW\|([^|\s]+)\|([^\n]+)/i);
+    if(!m){$('paperMsg').textContent='I cannot find the RESULT CODE line. Paste the whole report, including the last line.';return}
+    if(m[1].toUpperCase()!==current.id){$('paperMsg').textContent=`This report is for ${m[1]}, but you are in ${current.id}.`;return}
+    const sec={};let ok=0,tot=0,F='';m[2].split('|').forEach(p=>{const x=p.trim().match(/^([A-Z])\s+(\d+|-)\s*\/\s*(\d+)/);if(!x)return;if(x[1]==='F'){F=x[2]+'/'+x[3];return}if(x[2]==='-'||+x[3]===0)return;const a=Math.min(+x[2],+x[3]);sec[x[1]]=Math.round(100*a/+x[3]);ok+=a;tot+=+x[3]});
+    const ks=Object.keys(sec);if(!ks.length){$('paperMsg').textContent='The RESULT CODE has no scores. Ask the AI to write it again.';return}
+    const pct=Math.round(ks.reduce((a,k)=>a+sec[k],0)/ks.length);
+    const r=await post({kind:'exercises',student:w.s,group:w.g,code:ls.get('fw_code',''),attempt:attempt('ex'),reading:current.id,title:current.title,score:ok,total:tot,pct,sections:sec,answers:`[PAPER · checked by AI]${F?' Writing '+F+'.':''} ${t.slice(-2500)}`});
+    $('paperMsg').textContent=r.ok?`✓ Sent: ${pct}%. Your teacher has your results.`:'It could not be sent. Check your internet and try again.'};
   $('exBox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;ans[b.dataset.k]=b.dataset.v;$('exBox').querySelectorAll(`.opt[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle('sel',x===b))});
   $('checkEx').onclick=checkEx;
   if(E.seq){const cells=[...$('exBox').querySelectorAll('.seqc')];const paint=()=>cells.forEach(c=>{const n=ans['BP'+c.dataset.l];const sp=c.querySelector('.seqn');sp.textContent=n||'';sp.style.display=n?'flex':'none';c.style.borderColor=n?'#003F83':'transparent'});
@@ -240,9 +249,18 @@ exHTML();
 
 // ===== Writing =====
 const W=current.writing;
-if(W){$('wrBox').innerHTML=`<section class="card"><h2>F. Writing: ${esc(W.title)}</h2><p>${esc(W.task)}</p><p><b>Useful language · use at least 10 of these:</b><br>${esc(W.useful)}</p>
+const OP=[...(current.think||[]).map((q,i)=>['E'+(i+1),'E. Beyond the story '+(i+1)+(current.think.length===4?' ('+['You','Family and friends','School and work','The world'][i]+')':''),q]),
+  ...(E&&E.tense?[['TS','G. Tense switch',E.tense]]:[]),...(E&&E.seq?[1,2,3].map(n=>['P'+n,'B. Story in pictures · sentence '+n,'Choose a picture (A–F) and write one sentence about it in the '+E.seq.tense+'. Start with the letter, for example: "C: …"']):[])];
+const opHTML=OP.length?`<section class="card"><h2>Open answers</h2><p>Write your answers here. They are saved on this phone, and you can send them to your teacher and ask the AI for feedback.</p>${OP.map(([k,l,q])=>`<div class="q"><p><b>${esc(l)}</b><br>${esc(q)}</p><textarea class="opa" data-k="${k}" style="min-height:70px" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></div>`).join('')}<div class="btns"><button id="opAI" type="button">🤖 Check my answers with AI</button></div><p class="status" id="opStatus">ChatGPT opens with your answers ready, and they are also sent to your teacher.</p></section>`:'';
+if(W){$('wrBox').innerHTML=opHTML+`<section class="card"><h2>F. Writing: ${esc(W.title)}</h2><p>${esc(W.task)}</p><p><b>Useful language · use at least 10 of these:</b><br>${esc(W.useful)}</p>
 <textarea id="wtext" placeholder="Write here…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
 <p class="status"><span id="wcount">0</span> words</p><div class="btns"><button id="wAI">🤖 Check my writing with AI</button></div><p class="status" id="wStatus">When you press the button, ChatGPT opens with your text ready. Just press send.</p></section>`;
+  const opas=[...$('wrBox').querySelectorAll('.opa')];opas.forEach(a=>{a.value=ls.get('fw_o_'+current.id+'_'+a.dataset.k,'');a.oninput=()=>ls.set('fw_o_'+current.id+'_'+a.dataset.k,a.value)});
+  if($('opAI'))$('opAI').onclick=async()=>{const w=who();if(!w)return;const filled=OP.map(([k,l,q],i)=>[l,q,opas[i].value.trim()]).filter(x=>x[2]);if(!filled.length){alert('Write at least one answer first.');return}
+    const txt=filled.map(([l,q,a])=>`${l}\nQ: ${q}\nA: ${a}`).join('\n\n');
+    openAI(`You are my English teacher. I am a ${current.level} student at FreeWay (Mexico). These are my open answers for the reading "${current.title}".\n\n${txt}\n\nFor each answer: 1) say if it really answers the question, 2) correct my grammar and explain each error briefly in simple English, 3) show a better version. Then give me one MINI-LESSON on my most common error, with 2 practice items. At the end, write a short TEACHER REPORT: Student ${w.s} · Group ${w.g} · ${current.id} · Open answers · Main error patterns · One recommendation.`);
+    const r=await post({kind:'open',student:w.s,group:w.g,code:ls.get('fw_code',''),attempt:attempt('op'),reading:current.id,title:current.title,words:(txt.match(/\S+/g)||[]).length,text:txt});
+    $('opStatus').textContent=r.ok?'Your answers were also sent to your teacher.':'ChatGPT opened, but your answers could not be sent to your teacher.'};
   const t=$('wtext');t.value=ls.get('fw_w_'+current.id,'');const cnt=()=>{$('wcount').textContent=(t.value.trim().match(/\S+/g)||[]).length;ls.set('fw_w_'+current.id,t.value)};t.oninput=cnt;cnt();
   $('wAI').onclick=async()=>{const w=who();if(!w)return;const words=(t.value.trim().match(/\S+/g)||[]).length;if(words<20){alert('Write your text first.');return}
     openAI(`You are my English teacher. I am a ${current.level} student at FreeWay (Mexico). This is my writing for the reading "${current.title}".\nTASK: ${W.task}\nMY TEXT:\n${t.value}\n\n1) Give me a score out of 10 (content, organization, grammar, vocabulary). 2) Correct my errors and explain each one briefly in simple English. 3) Give me one MINI-LESSON on my most important error pattern, with 2 practice items, and check my answers. 4) Show me an improved version of my text. 5) At the end, write a short TEACHER REPORT: Student ${w.s} · Group ${w.g} · ${current.id} · Writing score · Main error patterns · One recommendation.`);
