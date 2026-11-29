@@ -59,7 +59,7 @@ textarea{width:100%;min-height:260px;font:17px/1.6 Inter,Arial;padding:12px;bord
 <div id="p-ex" class="hide"><div id="exBox"></div></div>
 <div id="p-wr" class="hide"><div id="wrBox"></div></div>
 </main>
-<script src="readings.js?v=1795977585598"></script>
+<script src="readings.js?v=1795978526380"></script>
 <script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.40.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
 <script>
 {
@@ -229,7 +229,7 @@ async function checkEx(){
   if(missing&&!confirm(`You have ${missing} empty answers. Check anyway?`))return;
   let ok=0;const mistakes=[];const per={A:[0,0],B:[0,0],C:[0,0],D:[0,0],G:[0,0]};if(E.fix)per.H=[0,0];
   let hOk=0,hTot=0;if(E.hunt){per.W=[0,0];E.hunt.targets.forEach((t,k)=>Object.entries(t.items).forEach(([p,ws])=>{if(!ws.length)return;const inp=$('exBox').querySelector(`input.hunt[data-h="${k}-${p}"]`);const PH=!!E.hunt.unit;const mine=(PH?String(inp?inp.value:'').split(/[;\n]+|,(?!\s*(?:who|which|that|where|whose)\b)/i):String(inp?inp.value:'').split(/[,;\n]+|\s+/)).map(clean).filter(Boolean);const pool=[...mine];const miss=[];
-    const hm=(a,b)=>{if(a===b)return true;if(!PH)return false;const x=a.split(' '),y=b.split(' ');return (a.endsWith(' '+b)&&y.length>1)||(b.endsWith(' '+a)&&x.length>1)||(x.length>1&&x[0]===y[0]&&x[x.length-1]===y[y.length-1])};
+    const hm=(a,b)=>{if(a===b)return true;if(!PH)return false;const x=a.split(' '),y=b.split(' ');return (a.endsWith(' '+b)&&y.length>1)||(a.startsWith(b+' ')&&y.length>1)||(b.endsWith(' '+a)&&x.length>1)||(x.length>1&&x[0]===y[0]&&x[x.length-1]===y[y.length-1])};
     let cellOk=0;ws.forEach(w=>{const i=pool.findIndex(m=>hm(m,clean(w)));if(i>=0){pool.splice(i,1);cellOk++}else miss.push(w)});const got=Math.max(0,cellOk-pool.length);hOk+=got;hTot+=ws.length;
     const fb=$(`fb-W${k}-${p}`);if(fb){fb.className='fb '+(got<ws.length?'no':'ok');fb.textContent=got<ws.length?` ${got}/${ws.length}${miss.length?' · Missing: '+miss.join(', '):''}${pool.length?' · Not correct (−1 each): '+pool.join(', '):''}`:` ✓ ${got}/${ws.length}`}
     if(got<ws.length)mistakes.push({k:`W${'AB'[k]}¶${p}`,mine:mine.join(', ')||'(empty)',right:ws.join(', ')});}));per.W=[hOk,hTot];}
