@@ -197,7 +197,7 @@ function exHTML(){
     const sec={};let ok=0,tot=0,F='';m[2].split('|').forEach(p=>{const x=p.trim().match(/^([A-Z])\s+(\d+|-)\s*\/\s*(\d+)/);if(!x)return;if(x[1]==='F'){F=x[2]+'/'+x[3];return}if(x[2]==='-'||+x[3]===0)return;const a=Math.min(+x[2],+x[3]);sec[x[1]]=Math.round(100*a/+x[3]);ok+=a;tot+=+x[3]});
     const ks=Object.keys(sec);if(!ks.length){$('paperMsg').textContent='The RESULT CODE has no scores. Ask the AI to write it again.';return}
     const pct=Math.round(ks.reduce((a,k)=>a+sec[k],0)/ks.length);
-    const r=await post({kind:'exercises',student:w.s,group:w.g,code:ls.get('fw_code',''),attempt:attempt('ex'),reading:current.id,title:current.title,score:ok,total:tot,pct,sections:sec,answers:`[PAPER · checked by AI]${F?' Writing '+F+'.':''} ${t.slice(-2500)}`});
+    const r=await post({kind:'exercises',student:w.s,group:w.g,code:ls.get('fw_code',''),attempt:attempt('ex'),reading:current.id,title:current.title,score:ok,total:tot,pct,sections:sec,answers:`[PAPER · checked by AI]${F?' Writing '+F+'.':''} ${t.slice(-2500)}`,writingScore:(F&&/^\d+\/10$/.test(F))?+F.split('/')[0]:''});
     $('paperMsg').textContent=r.ok?`✓ Sent: ${pct}%. Your teacher has your results.`:'It could not be sent. Check your internet and try again.'};
   $('exBox').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(b.disabled)return;ans[b.dataset.k]=b.dataset.v;$('exBox').querySelectorAll(`.opt[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle('sel',x===b))});
   $('checkEx').onclick=checkEx;
