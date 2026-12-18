@@ -22,7 +22,7 @@ body.done .blob.b1{background:#ffb300}
 .time.pop{animation:pop .3s}
 @keyframes pop{40%{transform:scale(1.06)}}
 header{text-align:center}
-header img{height:30px}
+header img{height:48px}
 header p{margin-top:8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#ffb74d;font-weight:600}
 .dial{position:relative;width:min(84vw,62vh,420px);aspect-ratio:1}
 svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
@@ -34,7 +34,7 @@ svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .bird .wing{transform-box:view-box;transform-origin:50% 49.7%;animation:flap .8s ease-in-out infinite alternate;transform:scaleY(1.2);animation-play-state:paused}
 body.run .bird .wing{animation-play-state:running}
 @keyframes flap{from{transform:scaleY(1.2)}to{transform:scaleY(.72)}}
-.globe{position:absolute;left:50%;top:50%;width:58%;transform:translate(-50%,-50%);opacity:.13;pointer-events:none}
+.globe{position:absolute;left:50%;top:50%;width:68%;transform:translate(-50%,-50%);opacity:.13;pointer-events:none}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .time{font-size:min(19vw,13vh,96px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .label{margin-top:6px;font-size:15px;opacity:.8;font-style:italic}
@@ -65,7 +65,7 @@ footer{font-size:13px;opacity:.6;font-style:italic}
    <polygon points="6.6,3.7 11,4.2 6.6,4.7" fill="#ff9800"/>
   </g>
  </svg>
- <img class="globe" src="globe.png" alt="">
+ <img class="globe" src="earth.png" alt="">
  <div class="center"><div class="time" id="time">15:00</div><div class="label" id="label">Tap Start when you begin</div></div>
 </div>
 <div class="btns"><button class="ghost" id="reset">Reset</button><button class="main" id="go">Start</button></div>
