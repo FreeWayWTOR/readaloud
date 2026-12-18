@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C447C">
+<title>FreeWay Timer</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#082a52;overflow:hidden;position:relative;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));transition:background .6s}
+body.warn .blob.b2{background:#ff3d00;opacity:.75}
+body.warn .dial{animation:pulse 1s ease-in-out infinite}
+body.done .blob.b1{background:#ffb300}
+.blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.55;z-index:-1;transition:background 1s}
+.b1{width:70vmax;height:70vmax;background:#1565c0;left:-25vmax;top:-25vmax;animation:drift1 14s ease-in-out infinite alternate}
+.b2{width:60vmax;height:60vmax;background:#ff6d00;right:-30vmax;bottom:-25vmax;opacity:.45;animation:drift2 11s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(18vmax,22vmax) scale(1.1)}}
+@keyframes drift2{to{transform:translate(-20vmax,-18vmax) scale(1.15)}}
+@keyframes pulse{50%{transform:scale(1.035)}}
+.spark{fill:#ffd54f}
+.conf{position:fixed;top:-20px;width:10px;height:16px;border-radius:2px;z-index:5;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.time.pop{animation:pop .3s}
+@keyframes pop{40%{transform:scale(1.06)}}
+header{text-align:center}
+header img{height:30px}
+header p{margin-top:8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:#ffb74d;font-weight:600}
+.dial{position:relative;width:min(84vw,62vh,420px);aspect-ratio:1}
+svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ring{filter:drop-shadow(0 0 6px rgba(255,120,0,.85))}
+.track{fill:none;stroke:rgba(255,255,255,.14)}
+.ring{fill:none;stroke:url(#g);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .6s}
+.tick{stroke:rgba(255,255,255,.35);stroke-width:2}
+.bird{position:absolute;width:46%;z-index:2;left:0;top:0;transform-origin:50% 55%;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
+.bird .wing{transform-box:view-box;transform-origin:50% 53%;animation:flap .8s ease-in-out infinite alternate;animation-play-state:paused}
+body.run .bird .wing{animation-play-state:running}
+@keyframes flap{to{transform:scaleY(.5)}}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time{font-size:min(19vw,13vh,96px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.label{margin-top:6px;font-size:15px;opacity:.75}
+.btns{display:flex;gap:14px}
+button{font:inherit;font-size:18px;font-weight:600;border:0;border-radius:999px;padding:15px 34px;cursor:pointer}
+.main{background:linear-gradient(135deg,#ffb300,#ff5a00);color:#fff;min-width:150px;box-shadow:0 8px 24px rgba(255,90,0,.45)}
+.ghost{background:rgba(255,255,255,.14);color:#fff}
+.msg{min-height:3.2em;max-width:340px;text-align:center;font-size:16px;line-height:1.4;color:#ffe0b2;opacity:0;transform:translateY(8px);transition:opacity .8s,transform .8s}
+.msg.show{opacity:1;transform:none}
+.msg b{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#ffb74d;margin-bottom:3px}
+footer{font-size:13px;opacity:.6;font-style:italic}
+</style></head><body><div class="blob b1"></div><div class="blob b2"></div>
+<header><img src="logo.png" alt="FreeWay"><p>Certification Practice</p></header>
+<div class="dial">
+ <svg viewBox="0 0 200 200" aria-hidden="true">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd000"/><stop offset=".5" stop-color="#ff8a00"/><stop offset="1" stop-color="#ff3d00"/></linearGradient></defs>
+  <g id="ticks"></g>
+  <circle class="track" cx="100" cy="100" r="84" stroke-width="12"/>
+  <circle class="ring" id="ring" cx="100" cy="100" r="84" stroke-width="12"/>
+  <g id="trail"></g>
+ </svg>
+ <svg class="bird" id="bird" viewBox="-60 -60 120 120" aria-hidden="true">
+  <defs><linearGradient id="wg" gradientUnits="userSpaceOnUse" x1="-60" y1="0" x2="54" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".13" stop-color="#000"/><stop offset=".17" stop-color="#4fc3f7"/><stop offset=".84" stop-color="#4fc3f7"/><stop offset=".88" stop-color="#000"/><stop offset="1" stop-color="#000"/></linearGradient></defs>
+  <g class="wing" fill="url(#wg)">
+   <path d="M0,1 Q-8,-12 -19,-20 Q-38,-10 -60,6 Q-38,-4 -20.5,-12.5 Q-10,-3.5 0,6.3 Z"/>
+   <path d="M0,1 Q8,-11 17,-18 Q35,-9 54,5 Q35,-3 18.5,-11.3 Q9,-3 0,6.3 Z"/>
+  </g>
+  <polygon points="-24,4.5 -33,2 -28,5.75 -33,8 -22,7 -4,8 12,6.75 19,4.5 12,2.5 -4,1.75" fill="#81d4fa"/>
+  <polygon points="18.6,3.9 29,4.7 18.6,5.4" fill="#ff9800"/>
+ </svg>
+ <div class="center"><div class="time" id="time">15:00</div><div class="label" id="label">Tap Start when you begin</div></div>
+</div>
+<div class="btns"><button class="ghost" id="reset">Reset</button><button class="main" id="go">Start</button></div>
+<footer>Words that Open Roads</footer>
+<script>
+const q=new URLSearchParams(location.search);
+const MIN=Math.min(Math.max(parseFloat(q.get('m'))||15,1),120), TOTAL=MIN*60000;
+const R=84,C=2*Math.PI*R, ring=document.getElementById('ring');
+ring.style.strokeDasharray=C+' '+C;
+const bird=document.getElementById('bird');
+const ticks=document.getElementById('ticks');
+for(let i=0;i<60;i++){const a=i/60*2*Math.PI,big=i%5==0,r1=big?96:98;
+ const l=document.createElementNS('http://www.w3.org/2000/svg','line');
+ l.setAttribute('x1',100+r1*Math.cos(a));l.setAttribute('y1',100+r1*Math.sin(a));
+ l.setAttribute('x2',100+100*Math.cos(a));l.setAttribute('y2',100+100*Math.sin(a));
+ l.setAttribute('class','tick');if(!big)l.style.opacity=.4;ticks.appendChild(l);}
+const trail=document.getElementById('trail'),sp=[];
+for(let i=0;i<7;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','spark');c.setAttribute('r',3.2-i*.4);c.style.opacity=.9-i*.12;trail.appendChild(c);sp.push(c)}
+let lastSec=null;
+let end=null,left=TOTAL,timer=null,lock=null;
+const $=id=>document.getElementById(id), fmt=ms=>{const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function tf(a){a=((a%360)+360)%360;return (a>90&&a<270)?`scaleX(-1) rotate(${180-a}deg)`:`rotate(${a}deg)`}
+function tilt(th){const dx=Math.cos(th),dy=Math.sin(th);let t=Math.atan2(dy,Math.abs(dx))*180/Math.PI;t=Math.max(-35,Math.min(35,t));return dx<-0.001?`scaleX(-1) rotate(${t}deg)`:`rotate(${t}deg)`}
+function draw(){ $('time').textContent=fmt(left); const e=1-left/TOTAL;ring.style.strokeDashoffset=-C*e;
+ const th=e*2*Math.PI,d=document.querySelector('.dial').clientWidth,rr=d*0.42;
+ sp.forEach((c,i)=>{const a=th-(i+4)*0.045;c.setAttribute('cx',100+84*Math.cos(a));c.setAttribute('cy',100+84*Math.sin(a));c.style.display=(e>0&&e<1)?'':'none'});
+ const sec=Math.ceil(left/1000);if(timer&&sec!==lastSec){lastSec=sec;const t=$('time');t.classList.remove('pop');void t.offsetWidth;t.classList.add('pop')}
+ bird.style.transform=`translate(${d/2+rr*Math.sin(th)-bird.clientWidth/2}px,${d/2-rr*Math.cos(th)-bird.clientHeight/2}px) ${tilt(th)}`;
+ document.body.classList.toggle('run',!!timer);
+ document.body.classList.toggle('warn',left>0&&left<=60000&&end!==null||left>0&&left<=60000&&left<TOTAL);
+}
+async function keepAwake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+function tick(){left=Math.max(0,end-Date.now());draw();
+ if(left===0){clearInterval(timer);timer=null;end=null;document.body.classList.remove('warn');document.body.classList.add('done');
+  $('time').textContent="Time's up";$('label').textContent='Put your pencil down';$('go').textContent='Again';
+  confetti();if(navigator.vibrate)navigator.vibrate([400,200,400,200,400]);beep();}}
+function confetti(){const cols=['#ff6d00','#ffd000','#fff','#42a5f5','#ff3d00'];for(let i=0;i<90;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=cols[i%5];d.style.animationDuration=(2+Math.random()*2.5)+'s';d.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}}
+function beep(){try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.25,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.3);o.start(a.currentTime+t);o.stop(a.currentTime+t+.3)})}catch(e){}}
+$('go').onclick=()=>{
+ if(document.body.classList.contains('done')){reset();}
+ if(timer){clearInterval(timer);timer=null;left=Math.max(0,end-Date.now());end=null;$('go').textContent='Resume';$('label').textContent='Paused';return;}
+ end=Date.now()+left;timer=setInterval(tick,250);tick();$('go').textContent='Pause';$('label').textContent=MIN+'-minute goal';keepAwake();};
+function reset(){clearInterval(timer);timer=null;end=null;left=TOTAL;document.body.classList.remove('done','warn');$('go').textContent='Start';$('label').textContent='Tap Start when you begin';draw();}
+$('reset').onclick=reset;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&timer)keepAwake()});
+addEventListener('resize',draw);draw();
+</script></body></html>
