@@ -31,12 +31,13 @@ svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
 .ring{fill:none;stroke:url(#g);stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .6s}
 .tick{stroke:rgba(255,255,255,.35);stroke-width:2}
 .bird{position:absolute;width:46%;z-index:2;left:0;top:0;transform-origin:50% 55%;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.35))}
-.bird .wing{transform-box:view-box;transform-origin:50% 49.7%;animation:flap .8s ease-in-out infinite alternate;animation-play-state:paused}
+.bird .wing{transform-box:view-box;transform-origin:50% 49.7%;animation:flap .8s ease-in-out infinite alternate;transform:scaleY(1.2);animation-play-state:paused}
 body.run .bird .wing{animation-play-state:running}
-@keyframes flap{to{transform:scaleY(.5)}}
+@keyframes flap{from{transform:scaleY(1.2)}to{transform:scaleY(.72)}}
+.globe{position:absolute;left:50%;top:50%;width:58%;transform:translate(-50%,-50%);opacity:.13;pointer-events:none}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .time{font-size:min(19vw,13vh,96px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-.label{margin-top:6px;font-size:15px;opacity:.75}
+.label{margin-top:6px;font-size:15px;opacity:.8;font-style:italic}
 .btns{display:flex;gap:14px}
 button{font:inherit;font-size:18px;font-weight:600;border:0;border-radius:999px;padding:15px 34px;cursor:pointer}
 .main{background:linear-gradient(135deg,#ffb300,#ff5a00);color:#fff;min-width:150px;box-shadow:0 8px 24px rgba(255,90,0,.45)}
@@ -64,10 +65,11 @@ footer{font-size:13px;opacity:.6;font-style:italic}
    <polygon points="6.6,3.7 11,4.2 6.6,4.7" fill="#ff9800"/>
   </g>
  </svg>
+ <img class="globe" src="globe.png" alt="">
  <div class="center"><div class="time" id="time">15:00</div><div class="label" id="label">Tap Start when you begin</div></div>
 </div>
 <div class="btns"><button class="ghost" id="reset">Reset</button><button class="main" id="go">Start</button></div>
-<footer>Words that Open Roads</footer>
+<footer></footer>
 <script>
 const q=new URLSearchParams(location.search);
 const MIN=Math.min(Math.max(parseFloat(q.get('m'))||15,1),120), TOTAL=MIN*60000;
@@ -105,7 +107,7 @@ function beep(){try{const a=new AudioContext();[0,.35,.7].forEach(t=>{const o=a.
 $('go').onclick=()=>{
  if(document.body.classList.contains('done')){reset();}
  if(timer){clearInterval(timer);timer=null;left=Math.max(0,end-Date.now());end=null;$('go').textContent='Resume';$('label').textContent='Paused';return;}
- end=Date.now()+left;timer=setInterval(tick,250);tick();$('go').textContent='Pause';$('label').textContent=MIN+'-minute goal';keepAwake();};
+ end=Date.now()+left;timer=setInterval(tick,250);tick();$('go').textContent='Pause';$('label').textContent='Words that Open Roads';keepAwake();};
 function reset(){clearInterval(timer);timer=null;end=null;left=TOTAL;document.body.classList.remove('done','warn');$('go').textContent='Start';$('label').textContent='Tap Start when you begin';draw();}
 $('reset').onclick=reset;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&timer)keepAwake()});
