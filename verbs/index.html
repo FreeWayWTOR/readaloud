@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeWay Verbs</title>
+<style>
+:root{--navy:#003F83;--orange:#F07D1A;--ink:#1b1f29;--soft:#eef3fa;--line:#d6deea;--good:#1b8a4a;--bad:#c62828}
+*{box-sizing:border-box}body{margin:0;font:17px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:#f7f9fc}
+header{background:var(--navy);color:#fff;padding:14px 5vw}header h1{margin:0;font-size:20px}header p{margin:2px 0 0;opacity:.85;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:12px 4vw 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+label{font-weight:600;font-size:14px;display:block;margin:8px 0 4px}
+input,select{font:17px Inter,Arial;padding:11px;border:1px solid var(--line);border-radius:10px;width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button{font:600 17px Inter,Arial;padding:14px 20px;border-radius:12px;border:0;background:var(--navy);color:#fff;cursor:pointer;min-height:48px}
+button.rec{background:var(--bad)}button.alt{background:#fff;color:var(--navy);border:2px solid var(--navy)}button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;margin:12px 0 0;position:sticky;top:0;z-index:6;background:#f7f9fc;padding:6px 0}
+.tab{flex:1;background:#fff;color:var(--navy);border:2px solid var(--navy);padding:10px 6px;font-size:15px}.tab.on{background:var(--navy);color:#fff}
+.lists{display:flex;gap:6px;flex-wrap:wrap}.lists a{padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);text-decoration:none;color:var(--navy);font-weight:600;font-size:15px;background:#fff}.lists a.on{background:var(--orange);border-color:var(--orange);color:#fff}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.v{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}.v b{display:block;font-size:21px}.v span{font-size:13px;color:#555}
+.v.ok{background:#e3f4ea;border-color:var(--good)}.v.mid{background:#fff3cd;border-color:#e0b300}.v.bad,.v.om{background:#fde0e0;border-color:var(--bad)}.v.om b{text-decoration:line-through}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.sc{background:var(--soft);border-radius:12px;padding:12px;text-align:center}.sc b{display:block;font-size:30px;color:var(--navy)}.sc span{font-size:13px}
+.status{font-size:15px;color:#444;margin-top:10px}.timer{font:700 22px Inter,Arial;color:var(--bad);margin-left:6px;align-self:center}
+.q{display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}.q .es{flex:1 1 200px}.q input{flex:1 1 160px;width:auto}
+.play{min-height:40px;padding:6px 12px;font-size:15px;background:var(--soft);color:var(--navy)}
+.fb{font-size:14px;flex-basis:100%}.fb.ok{color:var(--good)}.fb.no{color:var(--bad)}
+.big{font-size:34px;font-weight:700;color:var(--navy)}.hide{display:none}.sticky{position:sticky;top:62px;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;min-height:42px;padding:8px;font-size:15px;background:#fff;color:var(--navy);border:2px solid var(--navy)}.seg button.on{background:var(--navy);color:#fff}
+</style></head><body>
+<header><h1>FreeWay Verbs</h1><p id="sub">Read the verbs aloud and write them. Your teacher gets your result automatically.</p></header>
+<main>
+<section class="card"><b>Choose your list</b><div class="lists" id="lists" style="margin-top:8px"></div></section>
+<nav class="tabs"><button class="tab on" data-t="read">🎙 Read aloud</button><button class="tab" data-t="wr">✍ Write</button></nav>
+<section class="card" id="who"><div class="row hide" id="codeRow"><div><label for="gcode">Group code (ask your teacher)</label><input id="gcode" autocomplete="off" autocapitalize="characters" placeholder="CUA-B1"></div>
+<div id="selWrap" class="hide"><label for="studentSel">Your name</label><select id="studentSel"></select></div></div><p class="status hide" id="whoMsg"></p><div class="row" id="freeRow">
+<div><label for="student">Your name</label><input id="student" autocomplete="name" placeholder="Ana López"></div>
+<div><label for="group">Your group</label><input id="group" placeholder="Amayuca A1 · Mon-Wed 4 pm"></div></div></section>
+
+<div id="p-read">
+<section class="card sticky"><div class="btns"><button id="recBtn">● Start reading</button><button id="stopBtn" class="rec hide">■ I finished</button><span class="timer hide" id="timer">0:00</span></div>
+<div class="status" id="status">Read all the verbs in order, clearly, with a small pause between them. Then press "I finished".</div></section>
+<section class="card"><h2 id="title" style="margin:0 0 8px;color:var(--navy)"></h2><div class="vgrid" id="vgrid"></div>
+<p class="status"><label style="display:inline;font-weight:500"><input type="checkbox" id="showEs" checked style="width:auto"> Show Spanish</label></p></section>
+<section class="card hide" id="results"><h2 style="margin-top:0">Your result</h2><div class="scores" id="scores"></div><h3>Verbs to practise</h3><div id="problems"></div>
+<div class="btns" style="margin-top:14px"><button class="alt" id="again">Try again</button></div></section>
+</div>
+
+<div id="p-wr" class="hide">
+<section class="card"><h2 style="margin:0 0 6px;color:var(--navy)">Write the verbs</h2>
+<div class="seg"><button class="on" data-m="es">🇲🇽 Spanish → English</button><button data-m="ear">🎧 Listen and write</button></div>
+<p class="status" id="wrHelp"></p><div id="wrBox"></div>
+<div class="btns" style="margin-top:12px"><button id="checkWr">Check my answers</button></div><div id="wrRes"></div></section>
+</div>
+</main>
+<script src="lists.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.40.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
+<script>
+{
+const API='https://script.google.com/macros/s/AKfycbxohVrLs3Hfl-bzx7NQBw_ALsbbycZBlTF1PcsArNyCVVDkhhqweCQYyqIeLN2wlfL2RQ/exec';
+const $=id=>document.getElementById(id);
+const ls={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const qn=+new URLSearchParams(location.search).get('list')||1;
+const L=VERB_LISTS.find(x=>x.n===qn)||VERB_LISTS[0];
+const V=L.verbs.map(([en,es])=>({en,es}));
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clean=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^to\s+/,'').replace(/[^a-z' ]/g,' ').replace(/\s+/g,' ').trim();
+document.title=`FreeWay Verbs · ${L.title}`;
+$('lists').innerHTML=VERB_LISTS.map(x=>`<a href="?list=${x.n}"${x.n===L.n?' class="on"':''}>${x.n}. ${esc(x.title)}</a>`).join('');
+$('title').textContent=`List ${L.n} · ${L.title} (${L.es})`;
+$('sub').textContent=`${L.id} · ${V.length} verbs · Read them aloud and write them. Your teacher gets your result automatically.`;
+// ===== who =====
+$('student').value=ls.get('fw_student','');$('group').value=ls.get('fw_group','');
+async function loadGroup(code){
+  try{const r=await fetch(API+'?action=group&code='+encodeURIComponent(code||'')).then(r=>r.json());
+    if(r.open){$('codeRow').classList.add('hide');$('freeRow').classList.remove('hide');return}
+    $('freeRow').classList.add('hide');$('codeRow').classList.remove('hide');
+    if(!r.names){$('selWrap').classList.add('hide');if(code){$('whoMsg').textContent='We do not know this code. Check it with your teacher.';$('whoMsg').classList.remove('hide')}return}
+    $('whoMsg').classList.add('hide');ls.set('fw_code',code);$('group').value=r.group;ls.set('fw_group',r.group);
+    $('studentSel').innerHTML='<option value="">Choose your name…</option>'+r.names.map(n=>`<option${n===ls.get('fw_student','')?' selected':''}>${esc(n)}</option>`).join('');
+    $('student').value=$('studentSel').value;$('selWrap').classList.remove('hide');
+  }catch(e){$('freeRow').classList.remove('hide')}}
+$('gcode').value=ls.get('fw_code','');$('gcode').onchange=()=>loadGroup($('gcode').value.trim().toUpperCase());
+$('studentSel').onchange=()=>{$('student').value=$('studentSel').value;ls.set('fw_student',$('studentSel').value)};
+$('student').onchange=()=>ls.set('fw_student',$('student').value.trim());$('group').onchange=()=>ls.set('fw_group',$('group').value.trim());
+loadGroup(ls.get('fw_code',''));
+const who=()=>{const s=$('student').value.trim(),g=$('group').value.trim();if(!s||!g){alert($('freeRow').classList.contains('hide')?'Write your group code and choose your name first.':'Write your name and your group first.');scrollTo({top:0});return null}ls.set('fw_student',s);ls.set('fw_group',g);return{s,g}};
+const attempt=kind=>{const k=`fw_att_${kind}_${L.id}_${($('student').value||'').toLowerCase()}`;const n=(ls.get(k,0)||0)+1;ls.set(k,n);return n};
+const post=p=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)}).then(r=>r.json()).catch(()=>({ok:false}));
+// ===== tabs =====
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['read','wr'].forEach(t=>$('p-'+t).classList.toggle('hide',t!==b.dataset.t));scrollTo({top:0})});
+// ===== audio (teacher audio file if it exists, otherwise the phone's voice) =====
+const say=v=>{const a=new Audio(`audio/${L.id}/${v.en.replace(/ /g,'-')}.mp3`);a.play().catch(()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(v.en);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)}catch(e){}})};
+// ===== read aloud =====
+const grid=()=>{$('vgrid').innerHTML=V.map((v,i)=>`<div class="v" id="v${i}"><b>${esc(v.en)}</b><span class="esl">${esc(v.es)}</span></div>`).join('');$('vgrid').querySelectorAll('.esl').forEach(s=>s.classList.toggle('hide',!$('showEs').checked))};
+$('showEs').onchange=grid;grid();
+const status=m=>$('status').textContent=m;let rec,chunks=[],t0,tick;
+$('recBtn').onclick=async()=>{if(!who())return;
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});chunks=[];rec=new MediaRecorder(s);
+    rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());assess(new Blob(chunks,{type:rec.mimeType}))};
+    rec.start();t0=Date.now();tick=setInterval(()=>{const x=Math.floor((Date.now()-t0)/1000);$('timer').textContent=`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`},500);
+    $('recBtn').classList.add('hide');$('stopBtn').classList.remove('hide');$('timer').classList.remove('hide');$('results').classList.add('hide');grid();
+    status('Recording… read all the verbs. Press "I finished" at the end.');
+  }catch(e){status('We cannot use your microphone. Allow the microphone in your browser and try again.')}};
+$('stopBtn').onclick=()=>{clearInterval(tick);if(rec&&rec.state!=='inactive')rec.stop();$('stopBtn').classList.add('hide');$('timer').classList.add('hide')};
+$('again').onclick=()=>{$('results').classList.add('hide');grid();$('recBtn').classList.remove('hide');status('Ready. Press "Start reading" when you are ready.');scrollTo({top:0,behavior:'smooth'})};
+async function toPCM16k(blob){const buf=await blob.arrayBuffer();const ctx=new(window.AudioContext||window.webkitAudioContext)();const dec=await ctx.decodeAudioData(buf);
+  const off=new OfflineAudioContext(1,Math.ceil(dec.duration*16000),16000);const src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();
+  const r=await off.startRendering();const f=r.getChannelData(0);const pcm=new Int16Array(f.length);for(let i=0;i<f.length;i++){const v=Math.max(-1,Math.min(1,f[i]));pcm[i]=v<0?v*0x8000:v*0x7FFF}return{pcm,duration:dec.duration}}
+const REF=V.map(v=>v.en).join('. ')+'.';
+async function assess(blob){status('Checking your reading… please wait.');
+  let tok;try{tok=await fetch(API+'?action=token').then(r=>r.json());if(!tok.token)throw 0}catch(e){status('The checker is not available right now. Try again later or tell your teacher.');$('recBtn').classList.remove('hide');return}
+  let pcm,duration;try{({pcm,duration}=await toPCM16k(blob))}catch(e){status('We could not read the recording. Please try again.');$('recBtn').classList.remove('hide');return}
+  const push=SpeechSDK.AudioInputStream.createPushStream(SpeechSDK.AudioStreamFormat.getWaveFormatPCM(16000,16,1));push.write(pcm.buffer);push.close();
+  const cfg=SpeechSDK.SpeechConfig.fromAuthorizationToken(tok.token,tok.region);cfg.speechRecognitionLanguage='en-US';
+  const rcg=new SpeechSDK.SpeechRecognizer(cfg,SpeechSDK.AudioConfig.fromStreamInput(push));
+  new SpeechSDK.PronunciationAssessmentConfig(REF,SpeechSDK.PronunciationAssessmentGradingSystem.HundredMark,SpeechSDK.PronunciationAssessmentGranularity.Phoneme,true).applyTo(rcg);
+  const segs=[];rcg.recognized=(s,e)=>{if(e.result.reason===SpeechSDK.ResultReason.RecognizedSpeech){try{segs.push(JSON.parse(e.result.properties.getProperty(SpeechSDK.PropertyId.SpeechServiceResponse_JsonResult)))}catch(x){}}};
+  let fin=false;const done=()=>{if(fin)return;fin=true;rcg.stopContinuousRecognitionAsync(()=>{rcg.close();show(segs,duration)},()=>show(segs,duration))};
+  rcg.sessionStopped=done;rcg.canceled=(s,e)=>{if(e.reason===SpeechSDK.CancellationReason.Error){status('Something went wrong. Please try again.');$('recBtn').classList.remove('hide')}else done()};
+  rcg.startContinuousRecognitionAsync()}
+function show(segs,duration){$('recBtn').classList.remove('hide');$('recBtn').textContent='● Read again';
+  const words=[];const flu=[];segs.forEach(j=>{const b=j.NBest&&j.NBest[0];if(!b)return;const p=b.PronunciationAssessment||{};if(p.FluencyScore!=null)flu.push([p.FluencyScore,j.Duration||1]);
+    (b.Words||[]).forEach(w=>{if(w.PronunciationAssessment?.ErrorType!=='Insertion')words.push({acc:w.PronunciationAssessment?.AccuracyScore??0,err:w.PronunciationAssessment?.ErrorType||'None'})})});
+  if(!words.length){status('We did not hear your voice. Check your microphone and try again.');return}
+  // reference words in order → which verb each belongs to
+  let k=0;const per=V.map(v=>v.en.split(' ').map(()=>words[k++]||{acc:0,err:'Omission'}));
+  const res=per.map(ws=>{const om=ws.some(w=>w.err==='Omission');const acc=Math.min(...ws.map(w=>w.err==='Omission'?0:w.acc));const mis=ws.some(w=>w.err==='Mispronunciation');return{om,acc,cls:om?'om':(mis||acc<60)?'bad':acc<80?'mid':'ok'}});
+  res.forEach((r,i)=>$('v'+i).className='v '+r.cls);
+  const said=res.filter(r=>!r.om);const acc=said.length?said.reduce((a,r)=>a+r.acc,0)/said.length:0;const comp=100*said.length/V.length;
+  const wavg=a=>{const t=a.reduce((s,x)=>s+x[1],0);return t?a.reduce((s,x)=>s+x[0]*x[1],0)/t:0};const f=wavg(flu);
+  const total=Math.round((acc*0.6+f*0.2+comp*0.2)*(comp<90?comp/100:1));
+  $('scores').innerHTML=[['Total',total],['Pronunciation',acc],['Fluency',f],['Completeness',comp]].map(([n,v])=>`<div class="sc"><b>${Math.round(v)}</b><span>${n} /100</span></div>`).join('');
+  const prob=V.filter((v,i)=>res[i].cls!=='ok'&&res[i].cls!=='mid').map(v=>v.en);
+  $('problems').innerHTML=prob.length?prob.map(w=>`<button class="play" style="margin:3px">🔊 ${esc(w)}</button>`).join(''):'<p>Excellent — no verbs to practise!</p>';
+  $('problems').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>say(V.find(v=>v.en===prob[i])));
+  $('results').classList.remove('hide');$('results').scrollIntoView({behavior:'smooth'});status('Sending your result to your teacher…');
+  post({student:ls.get('fw_student',''),group:ls.get('fw_group',''),code:ls.get('fw_code',''),attempt:attempt('read'),reading:L.id,title:'Verbs · '+L.title,total,accuracy:Math.round(acc),fluency:Math.round(f),prosody:'',completeness:Math.round(comp),wpm:'',seconds:Math.round(duration),problems:prob.join(', ')})
+    .then(j=>status(j.ok?'Done! Your teacher has your result.':'Your result could not be sent. Tell your teacher.'))}
+// ===== write =====
+let mode='es';const order=[...V.keys()].sort(()=>Math.random()-.5);
+function wr(){ $('wrHelp').textContent=mode==='es'?'Read the meaning in Spanish and write the verb in English.':'Press 🔊, listen to the verb and write it. You can listen as many times as you want.';
+  $('wrBox').innerHTML=order.map((i,n)=>`<div class="q"><b style="min-width:26px">${n+1}.</b>${mode==='es'?`<span class="es">${esc(V[i].es)}</span>`:`<button class="play" data-i="${i}" type="button">🔊 Listen</button>`}<input data-i="${i}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="verb in English"><div class="fb" id="f${i}"></div></div>`).join('');
+  $('wrBox').querySelectorAll('.play').forEach(b=>b.onclick=()=>say(V[+b.dataset.i]));$('wrRes').innerHTML=''}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));wr()});wr();
+$('checkWr').onclick=async()=>{const w=who();if(!w)return;const ins=[...$('wrBox').querySelectorAll('input')];
+  const empty=ins.filter(i=>!i.value.trim()).length;if(empty&&!confirm(`You have ${empty} empty answers. Check anyway?`))return;
+  let ok=0;const miss=[];ins.forEach(inp=>{const v=V[+inp.dataset.i];const good=clean(inp.value)===clean(v.en)||(mode==='es'&&V.some(x=>x.es===v.es&&clean(x.en)===clean(inp.value)));
+    if(good)ok++;else miss.push({v,mine:inp.value.trim()||'(empty)'});const fb=$('f'+inp.dataset.i);fb.className='fb '+(good?'ok':'no');fb.textContent=good?' ✓':` ✗ ${v.en}`;inp.disabled=true});
+  const pct=Math.round(100*ok/V.length);
+  $('wrRes').innerHTML=`<p class="big">${pct}%</p><p>${ok}/${V.length} verbs</p>`+(miss.length?`<div class="btns"><button class="alt" id="retryWr" type="button">Try again</button></div>`:'<p>Perfect! 🎉</p>')+'<p class="status" id="wrSt">Sending your result to your teacher…</p>';
+  if(miss.length)$('retryWr').onclick=()=>{order.sort(()=>Math.random()-.5);wr();scrollTo({top:0})};
+  const r=await post({kind:'exercises',student:w.s,group:w.g,code:ls.get('fw_code',''),attempt:attempt('wr-'+mode),reading:L.id,title:'Verbs · '+L.title+(mode==='es'?' · Spanish→English':' · Listen and write'),score:ok,total:V.length,pct,sections:{[mode==='es'?'W':'L']:pct},detail:`${ok}/${V.length}`,mistakes:miss.map(m=>m.v.en).join(', '),answers:miss.map(m=>`"${m.mine}" → ${m.v.en}`).join(' | ')});
+  $('wrSt').textContent=r.ok?'Done! Your teacher has your result.':'Your result could not be sent. Check your internet.'};
+}
+</script>
+</body></html>
