@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>FreeWay Read Aloud</title><link rel="stylesheet" href="../shared/qr.css?v=1"></head><body>
+<header><img src="../shared/alba.jpg" alt="Alba"><div><h1 id="title">FreeWay Read Aloud</h1><p id="sub">Read the words aloud.</p></div></header>
+<main>
+<section class="card hide" id="missing"><h2>We can't find this list</h2><p>Check the code under your QR and try again, or tell your teacher.</p><p><a href="../go/">Write the code</a></p></section>
+<div id="app" class="hide">
+<nav class="tabs hide" id="tabs"><button class="tab on" data-t="read">🎙 Read aloud</button><button class="tab" data-t="wr">✍ Write</button></nav>
+<section class="card" id="who"></section>
+<div id="p-read">
+<section class="card hide" id="opts"><div id="partBox"><b>Choose a part</b><div class="pills" id="parts" style="margin-top:6px"></div></div>
+<div id="formBox" class="hide" style="margin-top:12px"><b>What do you want to read?</b><div class="pills" id="forms" style="margin-top:6px"></div></div></section>
+<section class="card sticky"><div class="btns"><button id="recBtn">● Start reading</button><button id="stopBtn" class="rec hide">■ I finished</button><span class="timer hide" id="timer">0:00</span></div><div class="status" id="status" role="status"></div></section>
+<section class="card"><p class="legend hide" id="legend"><span><span class="w ok">good</span></span><span><span class="w mid">check</span></span><span><span class="w bad">practise</span></span><span><span class="w om">skipped</span></span></p><div id="list"></div></section>
+<section class="card hide" id="results"><h2>Your result</h2><div class="scores" id="scores"></div><h3>Words to practise</h3><div id="problems"></div><p class="status" id="sent" role="status"></p>
+<div class="btns" style="margin-top:14px"><button class="alt" id="again">Try again</button><button id="next" class="hide">Next part →</button></div></section>
+</div>
+<div id="p-wr" class="hide"><section class="card"><h2>Write the verbs</h2><div class="pills" id="wmode"><button class="on" data-m="es">🇲🇽 Spanish → English</button><button data-m="ear">🎧 Listen and write</button></div>
+<p class="status" id="wrHelp"></p><div id="wrBox"></div><div class="btns" style="margin-top:12px"><button id="checkWr">Check my answers</button></div><div id="wrRes"></div></section></div>
+</div></main>
+<script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.40.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
+<script src="../shared/qr.js?v=1"></script><script src="lists.js?v=1"></script>
+<script>
+const id=cleanCode(new URLSearchParams(location.search).get('id'));const L=WORD_LISTS[id];
+if(!L)$('missing').classList.remove('hide');else start();
+function start(){
+  $('app').classList.remove('hide');document.title=`${L.title} · FreeWay Read Aloud`;$('title').textContent=L.title;
+  $('sub').textContent=`${id} · ${L.sub?L.sub+' · ':''}Your teacher gets your result automatically.`;setupWho();
+  const verbs=L.kind==='verbs',dialog=L.kind==='dialog',phrases=L.kind==='phrases';
+  const FORMS=['Simple form','Past','Past participle','Gerund'];let part=0,form=0,busy=false;
+  const text=x=>x.v?x.v[form]:x.t;
+  // lo que se dice: "read /red/" se dice "red"
+  const spoken=x=>x.s||(x.v&&/\/(.+)\//.test(text(x))&&!/ \/ /.test(text(x))?text(x).match(/\/(.+)\//)[1]:text(x));
+  const whole=x=>norm(spoken(x))!==norm(text(x));
+  const items=()=>L.parts[part].flatMap(s=>s.i);
+  const audio=x=>L.audio?`audio/${id}/${norm(text(x)).replace(/ /g,'-')}.mp3`:'';
+  const START=dialog?'Read the conversation aloud: all the people, not their names. Then press "I finished".':'Read all the words in order, clearly, with a small pause between them. Then press "I finished".';
+  const status=m=>$('status').textContent=m;
+  function draw(){let k=0,n=0;
+    $('list').innerHTML=L.parts[part].map(s=>`${s.h?`<h3>${esc(s.h)}</h3>`:''}<div class="grid${dialog?' one':phrases||s.i.some(x=>text(x).length>22)?' wide':''}">`+s.i.map(x=>{
+      const body=whole(x)?`<span class="w" data-k="${k}" data-n="${toks(spoken(x)).length}">${esc(text(x))}</span>`:text(x).split(/([\s/–-]+)/).map(p=>{const c=toks(p).length;if(!c)return esc(p);const h=`<span class="w" data-k="${k}" data-n="${c}">${esc(p)}</span>`;k+=c;return h}).join('');
+      if(whole(x))k+=toks(spoken(x)).length;
+      return `<div class="v"><div>${x.w?`<small>${esc(x.w)}</small>`:''}<b>${x.p?`<span class="num">${esc(x.p)}</span>`:''}${body}</b>${x.v?`<small>${esc(x.v[4])}</small>`:''}</div><button type="button" data-i="${n++}" aria-label="Listen">🔊</button></div>`}).join('')+'</div>').join('');
+    const it=items();$('list').querySelectorAll('button').forEach(b=>b.onclick=()=>say(spoken(it[+b.dataset.i]).replace(/\s*[/–]\s*/g,', '),audio(it[+b.dataset.i])));
+    $('legend').classList.add('hide');$('results').classList.add('hide');$('recBtn').textContent='● Start reading';status(START);
+    $('parts').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===part));$('forms').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===form));
+    $('next').classList.toggle('hide',part>=L.parts.length-1)}
+  const many=L.parts.length>1;$('opts').classList.toggle('hide',!many&&!verbs);$('partBox').classList.toggle('hide',!many);$('formBox').classList.toggle('hide',!verbs);
+  $('parts').innerHTML=L.parts.map((p,i)=>`<button type="button">${dialog?esc(p[0].h.split(':')[0]):i+1}</button>`).join('');$('forms').innerHTML=FORMS.map(f=>`<button type="button">${f}</button>`).join('');
+  $('parts').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(!busy){part=i;draw()}});$('forms').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(!busy){form=i;draw()}});
+  draw();
+  // ----- leer -----
+  let rec,chunks=[],t0,tick;
+  $('recBtn').onclick=async()=>{if(busy||!who())return;busy=true;
+    try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});try{speechSynthesis.cancel()}catch(e){}draw();chunks=[];rec=new MediaRecorder(s);
+      rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{s.getTracks().forEach(t=>t.stop());check(new Blob(chunks,{type:rec.mimeType}))};
+      rec.start();t0=Date.now();$('timer').textContent='0:00';tick=setInterval(()=>{const x=Math.floor((Date.now()-t0)/1000);$('timer').textContent=`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`},500);
+      $('recBtn').classList.add('hide');$('stopBtn').classList.remove('hide');$('timer').classList.remove('hide');status('Recording… read everything. Press "I finished" at the end.');
+    }catch(e){busy=false;status('We cannot use your microphone. Allow the microphone in your browser and try again.')}};
+  $('stopBtn').onclick=()=>{clearInterval(tick);if(rec&&rec.state!=='inactive')rec.stop();$('stopBtn').classList.add('hide');$('timer').classList.add('hide')};
+  $('again').onclick=()=>{if(busy)return;draw();scrollTo({top:0,behavior:'smooth'})};$('next').onclick=()=>{if(busy)return;part++;draw();scrollTo({top:0,behavior:'smooth'})};
+  async function check(blob){status('Checking your reading… please wait.');
+    try{const it=items();const {segs,duration}=await assessBlob(blob,it.map(x=>spoken(x).replace(/\s*[/–]\s*/g,', ').replace(/[.,!?…]+$/,'')+'.').join(' '));show(it,segs,duration)}
+    catch(e){status(e.message)}finally{busy=false;$('recBtn').classList.remove('hide')}}
+  function show(it,segs,duration){
+    const ref=it.flatMap(x=>toks(spoken(x)));const r=alignWords(ref,segs);if(!r.heard){status('We did not hear your voice. Check your microphone and try again.');return}
+    const cls=a=>a==null?'om':a<60?'bad':a<80?'mid':'ok';
+    $('list').querySelectorAll('.w').forEach(s=>{const k=+s.dataset.k,a=r.acc.slice(k,k+ +s.dataset.n);s.className='w '+cls(a.some(x=>x==null)?null:Math.min(...a))});$('legend').classList.remove('hide');
+    const said=r.acc.filter(x=>x!=null);const acc=said.length?said.reduce((a,x)=>a+x,0)/said.length:0;const comp=100*said.length/ref.length;const total=Math.round((acc*.6+r.fluency*.2+comp*.2)*(comp<90?comp/100:1));
+    $('scores').innerHTML=[['Total',total],['Pronunciation',acc],['Fluency',r.fluency],['Completeness',comp]].map(([n,v])=>`<div class="sc"><b>${Math.round(v)}</b><span>${n} /100</span></div>`).join('');
+    // en listas, se practica la palabra o frase corta completa; en diálogos y frases largas, solo la palabra
+    let k=0;const prob=[];it.forEach(x=>{const t=toks(spoken(x)),a=r.acc.slice(k,k+t.length);k+=t.length;const bad=t.filter((_,i)=>a[i]==null||a[i]<60);if(!bad.length)return;(t.length<=3?[spoken(x)]:bad).forEach(w=>{if(!prob.includes(w))prob.push(w)})});
+    $('problems').innerHTML=prob.length?prob.map(w=>`<button type="button" class="play">🔊 ${esc(w)}</button>`).join(''):'<p>Excellent. No words to practise!</p>';$('problems').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>say(prob[i]));
+    $('results').classList.remove('hide');$('recBtn').textContent='● Read again';status('Finished. Look at your result below.');$('parts').children[part].classList.add('done');$('results').scrollIntoView({behavior:'smooth'});
+    const label=L.title+(many?` · Part ${part+1}`:'')+(verbs?` · ${FORMS[form]}`:'');
+    sendResult({attempt:attempt('read',`${id}_${part}_${form}`),reading:id,title:label,total,accuracy:Math.round(acc),fluency:Math.round(r.fluency),prosody:'',completeness:Math.round(comp),wpm:'',seconds:Math.round(duration),problems:prob.join(', ')},$('sent'))}
+  // ----- escribir (solo verbos) -----
+  if(!verbs)return;
+  $('tabs').classList.remove('hide');document.body.classList.add('withtabs');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(busy)return;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));['read','wr'].forEach(t=>$('p-'+t).classList.toggle('hide',t!==b.dataset.t));scrollTo({top:0})});
+  const V=L.parts.flatMap(p=>p.flatMap(s=>s.i)).map(x=>({en:x.v[0],es:x.v[4]}));let mode='es',order;
+  function wr(){order=[...V.keys()];for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+    $('wrHelp').textContent=mode==='es'?'Read the meaning in Spanish and write the verb in English (simple form).':'Press 🔊, listen and write the verb. You can listen as many times as you want.';
+    $('wrBox').innerHTML=order.map((i,n)=>`<div class="q"><p><b>${n+1}.</b> ${mode==='es'?esc(V[i].es):`<button class="play" data-i="${i}" type="button">🔊 Listen</button>`}</p><input data-i="${i}" aria-label="Verb ${n+1}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="verb in English"><div class="fb"></div></div>`).join('');
+    $('wrBox').querySelectorAll('.play').forEach(b=>b.onclick=()=>say(V[+b.dataset.i].en));$('wrRes').innerHTML='';$('checkWr').disabled=false}
+  $('wmode').querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$('wmode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));wr()});wr();
+  $('checkWr').onclick=()=>{if(!who())return;const ins=[...$('wrBox').querySelectorAll('input')];const e=ins.filter(i=>!i.value.trim()).length;if(e&&!confirm(`You have ${e} empty answers. Check anyway?`))return;$('checkWr').disabled=true;
+    let ok=0;const miss=[];const cl=t=>norm(t).replace(/^to /,'');ins.forEach(inp=>{const v=V[+inp.dataset.i],mine=cl(inp.value);const good=mine===v.en||(mode==='es'&&V.some(x=>x.es===v.es&&x.en===mine));
+      if(good)ok++;else miss.push(`"${inp.value.trim()||'(empty)'}" → ${v.en}`);inp.classList.add(good?'right':'wrong');inp.disabled=true;const fb=inp.nextElementSibling;fb.className='fb '+(good?'good':'no');fb.textContent=good?'✓':'✗ '+v.en});
+    const pct=Math.round(100*ok/V.length);$('wrRes').innerHTML=`<p class="big">${pct}%</p><p>${ok}/${V.length} verbs</p><div class="btns"><button class="alt" type="button">Try again</button></div><p class="status" role="status"></p>`;$('wrRes').querySelector('button').onclick=()=>{wr();scrollTo({top:0})};
+    sendResult({kind:'exercises',attempt:attempt('wr-'+mode,id),reading:id,title:L.title+(mode==='es'?' · Spanish→English':' · Listen and write'),score:ok,total:V.length,pct,sections:{W:pct},detail:`${ok}/${V.length}`,mistakes:miss.map(m=>m.split('→ ')[1]).join(', '),answers:miss.join('; ')},$('wrRes').querySelector('.status'))}
+}
+</script></body></html>

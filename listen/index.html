@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>FreeWay Listening</title><link rel="stylesheet" href="../shared/qr.css?v=1"></head><body>
+<header><img src="../shared/alba.jpg" alt="Alba"><div><h1 id="title">FreeWay Listening</h1><p id="sub">Listen and answer. Alba checks your answers.</p></div></header>
+<main>
+<section class="card hide" id="missing"><h2>We can't find this activity</h2><p>Check the code under your QR and try again, or tell your teacher.</p><p><a href="../go/">Write the code</a></p></section>
+<div id="app" class="hide">
+<section class="card" id="who"></section>
+<section class="card"><h2>🎧 Listen</h2><div id="tracks"></div><div class="btns"><button type="button" class="play" id="back">↺ 5 seconds</button><button type="button" class="play" id="slow" aria-pressed="false">🐢 Slower</button></div></section>
+<div id="blocks"></div>
+<section class="card"><div class="btns"><button id="check">Check my answers</button></div><div id="res" class="hide"></div></section>
+<div id="opens"></div><p id="after"></p>
+</div></main>
+<script src="../shared/qr.js?v=1"></script><script src="check.js?v=1"></script><script src="exercises.js?v=1"></script>
+<script>
+const id=cleanCode(new URLSearchParams(location.search).get('id'));const X=LISTEN[id];
+if(!X)$('missing').classList.remove('hide');else start();
+function start(){
+  $('app').classList.remove('hide');document.title=`${X.title} · FreeWay Listening`;$('title').textContent=X.title;$('sub').textContent=`${id} · Listen and answer. Alba checks your answers.`;setupWho();
+  // ----- audio -----
+  $('tracks').innerHTML=X.tracks.map(([n,f])=>`<div class="track"><b>${esc(n)}</b>${f?`<audio controls preload="metadata" src="audio/${id}/${f}?v=${AV}"></audio>`:'<p class="bubble">The audio is coming soon.</p>'}</div>`).join('');
+  const au=[...$('tracks').querySelectorAll('audio')];let last=au[0],slow=false;
+  au.forEach(a=>{a.onplay=()=>{last=a;a.playbackRate=slow?.8:1;au.forEach(b=>b!==a&&b.pause())};a.onerror=()=>{const p=document.createElement('p');p.className='bubble';p.textContent='We cannot play the audio right now. Check your internet and open the page again.';a.replaceWith(p)}});
+  $('back').onclick=()=>{if(last)last.currentTime=Math.max(0,last.currentTime-5)};$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow);$('slow').textContent=slow?'🐇 Normal speed':'🐢 Slower';au.forEach(a=>a.playbackRate=slow?.8:1)};
+  // ----- ejercicios -----
+  const G=X.blocks.filter(b=>b.type!=='open'),O=X.blocks.filter(b=>b.type==='open');const T='autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"';
+  const inp=(l,ph='')=>`<input type="text" data-a aria-label="${esc(l)}" placeholder="${esc(ph)}" ${T}>`;
+  const R={
+    tf:b=>b.items.map((x,i)=>`<div class="q" data-q><p>${i+1}. ${esc(x[0])}</p><div class="opts" role="group"><button type="button" data-v="T" aria-pressed="false">True</button><button type="button" data-v="F" aria-pressed="false">False</button></div><input type="hidden" data-a><div class="fb"></div></div>`).join(''),
+    text:b=>b.items.map((x,i)=>`${x.h?`<h3>${esc(x.h)}</h3>`:''}<div class="q" data-q><p>${i+1}. ${esc(x.q)}</p>${inp(`${i+1}. ${x.q}`,b.ph)}<div class="fb"></div></div>`).join(''),
+    bank:b=>b.items.map((x,i)=>`${x.h?`<h3>${esc(x.h)}</h3>`:''}<div class="q" data-q><div class="fields">${i+1}. ${esc(x.t).replace(/___/g,()=>`<select class="blank" data-a aria-label="Sentence ${i+1}"><option value="">______</option>${b.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`)}</div><div class="fb"></div></div>`).join(''),
+    words:b=>`<div class="dgrid">${b.a.map((x,i)=>`<div class="n" data-q><span>${i+1}.</span><div>${inp('Verb '+(i+1))}<div class="fb"></div></div></div>`).join('')}</div>`,
+    rules:b=>b.items.map(x=>`<div class="q" data-q><p><b>${esc(x[0])}</b></p><div class="dgrid">${Array.from({length:x[1]},(_,i)=>inp(`${x[0]}, verb ${i+1}`)).join('')}</div><div class="fb"></div></div>`).join(''),
+    sent:b=>b.a.map((x,i)=>`<div class="q" data-q><p>${i+1}.</p>${inp('Sentence '+(i+1),'Write the sentence')}<div class="fb"></div></div>`).join(''),
+    fields:b=>b.cards.map(c=>`<h3>${esc(c.h)}</h3><div class="dgrid">${c.rows.map(r=>`<div data-q><label>${esc(r[0])}${inp(`${c.h}, ${r[0]}`)}</label><div class="fb"></div></div>`).join('')}</div>`).join('')};
+  // cada pregunta regresa [[puntos, de cuántos, lo que escribió, lo correcto, explicación]] por cada espacio
+  const C={
+    tf:(b,q,i,v)=>{const x=b.items[i];return[[+(v[0]===x[1]),1,{T:'True',F:'False'}[v[0]]||'',{T:'True',F:'False'}[x[1]]+(x[2]?'. '+x[2]:'')]]},
+    text:(b,q,i,v)=>[[+okText(b.items[i],v[0]),1,v[0],b.items[i].a]],
+    bank:(b,q,i,v)=>{const x=b.items[i],a=[...x.a];if(x.swap){const [m,n]=x.swap;if(v[m]===a[n]||v[n]===a[m])[a[m],a[n]]=[a[n],a[m]]}return v.map((y,k)=>[+(y===a[k]),1,y,a[k]])},
+    words:(b,q,i,v)=>[[+(norm(v[0])===b.a[i]),1,v[0],b.a[i]]],
+    rules:(b,q,i,v)=>{const s=b.items[i][2].split(' '),seen=[];return v.map(y=>{const n=norm(y),ok=s.includes(n)&&!seen.includes(n);seen.push(n);return[+ok,1,y,s.join(', ')]})},
+    sent:(b,q,i,v)=>{const d=diffSent(b.a[i],v[0]);return[[d.score,d.total,v[0],b.a[i],d]]},
+    fields:(b,q,i,v)=>{const r=b.cards.flatMap(c=>c.rows)[i];return[[+okField(r[1],v[0]),1,v[0],r[2]]]}};
+  const KEY=`fw_l_${id}`;const inputs=()=>[...$('blocks').querySelectorAll('[data-a]')];
+  function draw(){
+    $('blocks').innerHTML=G.map(b=>`<section class="card" data-b><h2>${b.s}. ${esc(b.h)}</h2>${b.intro?`<p>${b.intro}</p>`:''}${R[b.type](b)}</section>`).join('');
+    const paint=o=>{const v=o.parentElement.querySelector('[data-a]').value;o.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})};
+    const save=()=>ls.set(KEY,inputs().map(i=>i.value));
+    const old=ls.get(KEY,null),I=inputs();if(Array.isArray(old)&&old.length===I.length)I.forEach((e,k)=>e.value=old[k]);
+    $('blocks').querySelectorAll('.opts').forEach(o=>{paint(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{o.parentElement.querySelector('[data-a]').value=b.dataset.v;paint(o);save()})});
+    I.forEach(e=>{e.oninput=save;e.onchange=save});$('check').classList.remove('hide');$('res').classList.add('hide')}
+  draw();
+  $('check').onclick=()=>{if(!who())return;const e=inputs().filter(i=>!i.value.trim()).length;if(e&&!confirm(`You have ${e} empty answers. Check anyway?`))return;
+    $('check').classList.add('hide');let got=0,tot=0;const per={},miss=[];
+    [...$('blocks').querySelectorAll('[data-b]')].forEach((card,bi)=>{const b=G[bi];per[b.s]=[0,0];[...card.querySelectorAll('[data-q]')].forEach((q,i)=>{const f=[...q.querySelectorAll('[data-a]')],res=C[b.type](b,q,i,f.map(x=>x.value.trim()));let fb='',all=true;
+      res.forEach(([p,t,mine,right,d],k)=>{per[b.s][0]+=p;per[b.s][1]+=t;const ok=p===t;if(!ok){all=false;miss.push({k:`${b.s}${i+1}`,mine:mine||'(empty)',right})}
+        f[k].disabled=true;(b.type==='tf'?q.querySelector('.opts .on'):f[k])?.classList.add(ok?'right':'wrong');
+        if(d&&!ok)fb=d.words.map((w,x)=>d.good[x]?esc(w):`<b class="w bad">${esc(w)}</b>`).join(' ')});
+      q.querySelectorAll('.opts button').forEach(x=>x.disabled=true);const F=q.querySelector('.fb');F.className='fb '+(all?'good':'no');
+      F.innerHTML=all?'✓':'✗ '+(fb||esc(b.type==='rules'?'You can use: '+res[0][3]:res.map(r=>r[3]).join(', ')))})
+      got+=per[b.s][0];tot+=per[b.s][1]});
+    ls.set(KEY,null);const pct=Math.round(100*got/tot);const unit=G[0].type==='sent'?'words':'points';
+    const word=pct>=90?'Excellent work!':pct>=70?'Good job! Look at the answers in red and listen again.':'Keep going! Listen again, read the correct answers and try one more time.';
+    $('res').innerHTML=`<h2>Your result</h2><p class="big">${pct}%</p><p>${got}/${tot} ${unit}${G.length>1?' · '+Object.entries(per).map(([s,[a,t]])=>`${s}: ${a}/${t}`).join(' · '):''}</p><div class="bubble"><b>Alba says:</b> ${word}</div><div class="btns">${miss.length?'<button id="ai" type="button">🤖 Explain my mistakes</button>':''}<button class="alt" id="retry" type="button">Try again</button></div><p class="status" id="sent" role="status"></p>`;
+    $('res').classList.remove('hide');$('res').scrollIntoView({behavior:'smooth'});$('retry').onclick=()=>{draw();scrollTo({top:0,behavior:'smooth'})};
+    if(miss.length)$('ai').onclick=()=>openAI(`You are my English teacher. I am a beginner student at FreeWay (Mexico). I did the listening exercise "${X.title}". These are my mistakes:\n${miss.slice(0,25).map(m=>`${m.k}: I wrote "${m.mine}", correct: "${m.right}"`).join('\n')}\nExplain each mistake briefly in simple English. Then give me one short MINI-LESSON on my most common mistake, with 2 examples and 2 practice items. Wait for my answers and check them. Be kind and direct.`);
+    sendResult({kind:'exercises',attempt:attempt('ex',id),reading:id,title:X.title,score:got,total:tot,pct,sections:Object.fromEntries(Object.entries(per).map(([s,[a,t]])=>[s,Math.round(100*a/t)])),detail:Object.entries(per).map(([s,[a,t]])=>`${s} ${a}/${t}`).join(' · '),mistakes:miss.map(m=>m.k).join(' '),answers:miss.map(m=>`${m.k}: "${m.mine}" → ${m.right}`).join(' | ')},$('sent'))};
+  // ----- respuesta abierta: igual que en Read Aloud, se revisa en ChatGPT y le llega al maestro -----
+  function openAI(t){window.open('https://chatgpt.com/?q='+encodeURIComponent(t),'_blank')}
+  $('opens').innerHTML=O.map((b,i)=>`<section class="card"><h2>${esc(b.h)}</h2><p>${esc(b.q)}</p><textarea data-o="${i}" aria-label="${esc(b.h)}"></textarea><div class="btns" style="margin-top:8px"><button type="button" class="alt" data-s="${i}">🤖 Check my writing with AI</button></div><p class="status" role="status"></p></section>`).join('');
+  $('opens').querySelectorAll('[data-o]').forEach((t,i)=>{const k=`fw_lo_${id}_${i}`;t.value=ls.get(k,'')||'';t.oninput=()=>ls.set(k,t.value)});
+  $('opens').querySelectorAll('[data-s]').forEach((s,i)=>s.onclick=()=>{const w=who();if(!w)return;const t=$('opens').querySelector(`[data-o="${i}"]`).value.trim(),n=(t.match(/\S+/g)||[]).length;if(n<8){alert('Write a little more first (8 words or more).');return}
+    openAI(`You are my English teacher. I am a beginner student at FreeWay (Mexico). TASK: ${O[i].q}\nMY TEXT:\n${t}\n\n1) Correct my errors and explain each one briefly in simple English. 2) Show me a better version. 3) Give me one short MINI-LESSON on my most common error, with 2 practice items.`);
+    sendResult({kind:'open',attempt:attempt('op',id),reading:id,title:X.title,words:n,text:`${O[i].q}\n${t}`},s.closest('.card').querySelector('.status'))});
+  if(X.after)$('after').innerHTML=X.after}
+</script></body></html>
