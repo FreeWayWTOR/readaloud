@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FreeWay Post Office</title>
+<meta name="claude:search" content="A dictation game for students of English. Customers of different ages and accents come into an old post office and dictate a letter. The student listens, types it on Alba's typewriter, can ask for the hardest words to be spelled, reads it aloud and stamps the envelope. Seen from right behind Alba. The customers have faces, blink and talk; the weather in the street changes, the radio has eight stations and there are sweets in the drawer. Also: listening, spelling, typing and pronunciation practice.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Rye;src:url(rye.woff2)}
+@font-face{font-family:"Special Elite";src:url(specialelite.woff2)}
+@font-face{font-family:Nunito;font-weight:400 900;src:url(nunito.woff2)}
+:root{color-scheme:light;--ink:#1d1a33;--paper:#fffaf0;--wood:#4a2513;--gold:#ffd566;--red:#c22f3d;--green:#1f7a5a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wood);color:var(--ink);font:600 16px/1.45 Nunito,"Segoe UI",sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+#game{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative}
+#stage{position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;inset:0 0 auto;display:flex;gap:8px;align-items:center;padding:8px 12px;color:#fff;text-shadow:0 2px 0 #3b1d0d}#hud button{white-space:nowrap}
+#hud b{font:400 19px/1 Rye,serif;color:var(--gold)}
+#hud .sp{flex:1}
+button{font:800 16px/1.2 Nunito,sans-serif;min-height:44px;padding:8px 16px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:4px solid #2f7de1;outline-offset:2px}
+button.go{background:var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+#ok,#mic{flex:1 1 100%!important;font-size:24px;min-height:64px}
+#hud button[aria-pressed=false]{opacity:.7;text-decoration:line-through}
+#radio{position:absolute;top:54px;left:12px;z-index:2;width:min(300px,calc(100% - 24px));max-height:calc(100% - 70px);overflow:auto;background:#3b1d0d;border:4px solid var(--ink);border-radius:12px;padding:8px;display:grid;gap:6px;box-shadow:0 8px 24px #0008}#radio button{text-align:left;min-height:44px;padding:4px 12px;border-width:2px;box-shadow:none;background:#fff6df;font-size:15px}#radio button b{color:var(--red);display:inline-block;min-width:44px}#radio small{display:block;font-size:13px;font-weight:700}#radio button[aria-pressed=true]{background:var(--gold)}
+button.link{background:none;border:0;box-shadow:none;text-decoration:underline;padding:8px}
+#hud button{min-height:40px;padding:4px 12px;font-size:14px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
+#desk{background:#8a4a22;border-top:5px solid var(--ink);padding:0 14px 14px}
+#sheet{max-width:940px;margin:-16px auto 0;background:var(--paper);border:4px solid var(--ink);border-radius:6px;padding:12px 18px 14px;position:relative;min-height:232px}
+#top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:2px dashed #cdbf9f;padding-bottom:6px;margin-bottom:8px}
+#who{min-width:0;flex:1;font:400 18px/1.2 Rye,serif;color:var(--red)}
+#n{flex:none;white-space:nowrap;font-size:14px}
+textarea,#text{display:block;width:100%;font:400 clamp(19px,2.3vw,25px)/1.5 "Special Elite","Courier New",monospace;color:var(--ink)}
+textarea{border:0;background:repeating-linear-gradient(transparent 0 calc(1.5em - 2px),#e4d9bd calc(1.5em - 2px) 1.5em);resize:none;height:3em;padding:0;border-radius:0}
+#text{min-height:1.5em;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#text i{font-style:normal;color:var(--red);text-decoration:line-through;text-decoration-thickness:3px}
+#text .ok{color:var(--green);background:#d9f2df;border-radius:4px;box-shadow:0 0 0 3px #d9f2df}
+#msg{min-height:1.45em;margin:6px 0 8px;font-weight:800}
+#msg .egg{display:block;color:var(--ink);margin-top:6px;padding:6px 10px;border-radius:6px;background:var(--gold);width:fit-content}#msg.bad{color:var(--red)}#msg.good{color:var(--green)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#mic.on{background:var(--red);color:#fff}
+#panel{position:absolute;inset:0;background:rgba(24,14,40,.66);display:grid;place-items:safe center;padding:14px;overflow:auto;z-index:3}
+.card{background:var(--paper);border:5px solid var(--ink);border-radius:8px;width:min(620px,100%);padding:22px 26px 24px;position:relative}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:14px;background:repeating-linear-gradient(115deg,#c22f3d 0 22px,#fffaf0 22px 34px,#2f6cc0 34px 56px,#fffaf0 56px 68px)}
+h1,h2{font:400 clamp(32px,6vw,44px)/1.05 Rye,serif;margin:12px 0 8px}
+.card p{margin:0 0 10px}
+.card ol{margin:0 0 14px;padding-left:22px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+#looks button{display:grid;align-content:start}#looks{grid-template-columns:repeat(5,minmax(0,1fr))}.lv button{padding:10px 6px;text-align:center}.lv button[aria-pressed=true]{background:#2b5fc0;color:#fff}
+.sign{background:#1c2f7a;color:#fff;margin:8px 0 12px;border:4px solid var(--ink);border-radius:8px;padding:12px 16px;text-align:center}.sign img{width:min(250px,70%);display:block;margin:0 auto 4px}.sign h1{margin:0;color:var(--gold);font-size:clamp(26px,5vw,36px)}.sign p{margin:2px 0 0;font-style:italic;font-weight:800}
+.lv canvas{display:block;width:100%;height:84px;object-fit:cover;background:#3b3f86;border-radius:5px;margin-bottom:6px}#open{position:sticky;bottom:0;width:100%;font-size:22px;min-height:58px;z-index:1}h3{margin:0 0 6px;font:800 16px/1.2 Nunito,sans-serif}
+.lv small{display:block;font-weight:700;font-size:13px;margin-top:2px}
+.res{display:flex;flex-wrap:wrap;gap:8px 26px;margin:6px 0 12px}.res b{display:block;font:400 34px/1 Rye,serif;color:var(--red)}
+.miss{max-height:26vh;overflow:auto;border-top:2px dashed #cdbf9f;padding-top:8px;margin-bottom:12px}.miss p{margin:0 0 6px;font:400 17px/1.4 "Special Elite",monospace}
+.cr{font-size:13px;color:#5b5870;margin:12px 0 0!important}
+@media(max-width:600px){.lv,#looks{grid-template-columns:repeat(2,minmax(0,1fr))}#ok,#mic{min-height:58px}#hud button{padding:4px 9px}#hud b:first-child{display:none}#sheet{min-height:252px}#desk{padding:0 8px 8px}#sheet{padding:8px 12px 10px}.card{padding:18px 16px}#msg{margin:4px 0 6px}.row{gap:8px}.row button{flex:1 1 auto;padding:8px 10px}textarea{height:4.5em}#hud{padding:6px 8px}}
+@media(max-height:560px){#sheet{min-height:0}textarea{height:1.5em;overflow:auto}#top{margin-bottom:4px;padding-bottom:2px}}
+/* wide screens: the room on the left, the paper on the right */
+@media(min-width:860px),(orientation:landscape) and (max-height:560px){#game{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(300px,31vw,460px)}#desk{border-top:0;border-left:5px solid var(--ink);padding:16px 16px 16px 0;display:grid;align-items:center;overflow:auto}
+#sheet{margin:0 0 0 14px;min-height:min(560px,100%);display:flex;flex-direction:column}#sheet>*{flex:none}textarea{height:7.5em}#text{margin-top:10px}#msg{margin:12px 0}.row{margin-top:auto}.row button{flex:1 1 auto}#top{flex-wrap:wrap}}
+@media(orientation:landscape) and (max-height:560px){#ok,#mic{min-height:46px;font-size:20px}.row{gap:6px}.row button{padding:4px 8px}#hud b:first-child{display:none}#desk{padding:8px 8px 8px 0}#sheet{margin-left:8px}#sheet{padding:8px 12px}textarea{height:3em;overflow:auto}#text{margin-top:4px}#msg{margin:4px 0}}
+</style>
+</head>
+<body>
+<div id="game">
+ <div id="stage"><canvas id="cv" aria-label="Alba, seen from behind, types in the post office"></canvas>
+  <div id="hud"><b>FreeWay Post Office</b><span class="sp"></span><b id="pts">0</b><button type="button" id="music" aria-expanded="false" aria-controls="radio">Radio</button><button type="button" id="mute">Effects</button><button type="button" id="quit">Close shop</button></div></div>
+ <div id="radio" role="group" aria-label="Radio stations" hidden></div>
+ <div id="desk"><section id="sheet" aria-live="polite">
+  <div id="top"><span id="who">The office is open</span><span id="n"></span></div>
+  <textarea id="t" rows="2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" aria-label="Type what the customer says" placeholder="Listen, then type here"></textarea>
+  <p id="text" hidden></p><p id="msg"></p>
+  <div class="row"><button type="button" class="go" id="ok">Done</button><button type="button" class="go" id="mic" hidden>Read it aloud</button><button type="button" id="again">Hear it again</button><button type="button" id="slow">Slower</button><button type="button" id="spell">Spell it</button><button type="button" class="link" id="nomic" hidden>I can't use a microphone</button></div>
+ </section></div>
+ <div id="panel"></div>
+</div>
+<script src="clients.js"></script><script src="spell.js"></script><script src="mouth.js"></script><script src="people.js"></script><script src="alba.js"></script><script src="scene.js"></script><script src="game.js"></script>
+</body>
+</html>
